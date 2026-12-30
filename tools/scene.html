@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene builder</title>
+<style>html,body{margin:0;background:#0d0a0b;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get('w')) || 1920;
+  const H = Number(q.get('h')) || 1080;
+  const vertical = H > W;
+  const c = document.getElementById('c');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  let seed = Number(q.get('seed')) || (vertical ? 20270101 : 20261231);
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const rr = (a, b) => a + rand() * (b - a);
+
+  const xs = Math.round(W * (vertical ? 0.255 : 0.294));
+  const cw = W - xs;
+  const X = f => xs + cw * f;
+  const floorY = Math.round(H * (vertical ? 0.845 : 0.822));
+
+  function lin(x0, y0, x1, y1, stops) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    stops.forEach(([p, col]) => g.addColorStop(p, col));
+    return g;
+  }
+  function rad(x, y, r0, r1, stops) {
+    const g = ctx.createRadialGradient(x, y, r0, x, y, r1);
+    stops.forEach(([p, col]) => g.addColorStop(p, col));
+    return g;
+  }
+  function blob(x, y, rx, ry, core, rot = 0) {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, core);
+    g.addColorStop(0.5, core.replace(/[\d.]+\)$/, m => (parseFloat(m) * 0.5).toFixed(3) + ')'));
+    g.addColorStop(1, core.replace(/[\d.]+\)$/, '0)'));
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, ry / rx);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  const bez = (p0, p1, p2, t) => {
+    const u = 1 - t;
+    return [
+      u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+      u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]
+    ];
+  };
+  const bezTan = (p0, p1, p2, t) => {
+    const u = 1 - t;
+    return Math.atan2(
+      2 * u * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]),
+      2 * u * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0])
+    );
+  };
+  function leafShape(L, Wd) {
+    ctx.beginPath();
+    ctx.moveTo(-L * 0.5, 0);
+    ctx.bezierCurveTo(-L * 0.24, -Wd * 0.78, L * 0.2, -Wd * 0.62, L * 0.5, 0);
+    ctx.bezierCurveTo(L * 0.2, Wd * 0.62, -L * 0.24, Wd * 0.78, -L * 0.5, 0);
+    ctx.closePath();
+  }
+  function leaf(x, y, L, Wd, rot, fill, blur, vein) {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.filter = `blur(${blur.toFixed(1)}px)`;
+    leafShape(L, Wd);
+    ctx.fillStyle = fill; ctx.fill();
+    if (vein) {
+      ctx.strokeStyle = vein; ctx.lineWidth = Math.max(1.2, L * 0.012);
+      ctx.beginPath(); ctx.moveTo(-L * 0.46, 0); ctx.lineTo(L * 0.4, 0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // A leafy twig: curved stem with pairs of pointed leaves along it.
+  function spray(x, y, ang, len, leafLen, blur, fill, alpha, curl, pairs, vein) {
+    const p0 = [x, y];
+    const mx = x + Math.cos(ang + curl * 0.5) * len * 0.55;
+    const my = y + Math.sin(ang + curl * 0.5) * len * 0.55;
+    const p2 = [x + Math.cos(ang + curl) * len, y + Math.sin(ang + curl) * len];
+    ctx.save();
+    ctx.filter = `blur(${(blur * 0.55).toFixed(1)}px)`;
+    ctx.strokeStyle = fill.replace('ALPHA', (alpha * 0.42).toFixed(3));
+    ctx.lineWidth = Math.max(2, leafLen * 0.028);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(mx, my, p2[0], p2[1]); ctx.stroke();
+    ctx.restore();
+    for (let i = 0; i < pairs; i++) {
+      const t = 0.14 + (i / Math.max(1, pairs - 1)) * 0.84;
+      const pt = bez(p0, [mx, my], p2, t);
+      const ta = bezTan(p0, [mx, my], p2, t);
+      const taper = 0.72 + 0.34 * Math.sin(Math.PI * Math.min(1, t + 0.18));
+      for (const side of [-1, 1]) {
+        if (i > pairs * 0.7 && side === 1 && rand() > 0.6) continue;
+        const la = ta + side * rr(0.62, 1.05) + rr(-0.14, 0.14);
+        const L = leafLen * taper * rr(0.82, 1.14);
+        const Wd = L * rr(0.36, 0.46);
+        const a = alpha * rr(0.72, 1.08);
+        leaf(pt[0] + rr(-6, 6), pt[1] + rr(-6, 6), L, Wd, la, fill.replace('ALPHA', Math.min(0.9, a).toFixed(3)), blur * rr(0.8, 1.25), vein);
+      }
+    }
+    // terminal leaf
+    const tipA = ang + curl + rr(-0.12, 0.12);
+    leaf(p2[0], p2[1], leafLen * 0.92, leafLen * 0.4, tipA, fill.replace('ALPHA', Math.min(0.9, alpha * 1.05).toFixed(3)), blur, vein);
+  }
+
+  // A bough with alternating sprays growing off it.
+  function bough(p0, p1, p2, opts) {
+    const { width, blur, fill, alpha, sprays, spread, leafLen, sprayLen, blurJitter = 0.3, vein, tStart = 0.12, tEnd = 0.94 } = opts;
+    // tapered branch
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.filter = `blur(${(blur * 0.5).toFixed(1)}px)`;
+    ctx.strokeStyle = fill.replace('ALPHA', (alpha * 0.5).toFixed(3));
+    const segs = 22;
+    let prev = bez(p0, p1, p2, 0);
+    for (let i = 1; i <= segs; i++) {
+      const t = i / segs;
+      const cur = bez(p0, p1, p2, t);
+      ctx.lineWidth = width * 0.62 * (1 - 0.66 * t);
+      ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.stroke();
+      prev = cur;
+    }
+    ctx.restore();
+    for (let i = 0; i < sprays; i++) {
+      const t = tStart + ((i + rr(0.45, 0.55)) / sprays) * (tEnd - tStart);
+      const pt = bez(p0, p1, p2, t);
+      const ta = bezTan(p0, p1, p2, t);
+      const side = i % 2 ? 1 : -1;
+      const a = ta + side * rr(0.55, 1.12) + rr(-0.12, 0.12);
+      const sl = sprayLen * rr(0.72, 1.14) * (1 - 0.22 * t);
+      const ll = leafLen * rr(0.8, 1.12) * (1 - 0.16 * t);
+      const bf = blur * rr(1 - blurJitter, 1 + blurJitter);
+      spray(pt[0], pt[1], a, sl, ll, bf, fill, alpha * rr(0.82, 1.06), side * rr(0.22, 0.62), Math.max(3, Math.round(ll / 34)), vein);
+      // occasional extra spray directly along the branch for density
+      if (rand() > 0.5) {
+        spray(pt[0], pt[1], ta + rr(-0.45, 0.45), sl * 0.7, ll * 0.86, bf * 1.15, fill, alpha * rr(0.7, 0.95), rr(-0.5, 0.5), 4, vein);
+      }
+    }
+  }
+
+  const drawCanopy = (specs, soft, sharp, softVein, sharpVein) => {
+    // soft, out-of-focus canopy
+    specs.forEach((s, i) => {
+      const o = soft[i % soft.length];
+      bough(s[0], s[1], s[2], { ...s[3], fill: o.fill, alpha: o.alpha, blur: o.blur, vein: softVein });
+    });
+    // sharper, darker leaves close to the lens / wall
+    specs.forEach((s, i) => {
+      if (!s[4]) return;
+      const o = sharp[i % sharp.length];
+      bough(s[4][0], s[4][1], s[4][2], { ...s[4][3], fill: o.fill, alpha: o.alpha, blur: o.blur, vein: sharpVein });
+    });
+  };
+
+  // ================= RIGHT WALL: warm ivory plaster =================
+  ctx.fillStyle = lin(xs, 0, W, H, [[0, '#cbbaa7'], [0.3, '#e2d1bd'], [0.62, '#dcc9b3'], [1, '#b6a28f']]);
+  ctx.fillRect(xs, 0, cw, H);
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(xs, 0, cw, H); ctx.clip();
+  // gentle plaster mottling
+  for (let i = 0; i < (vertical ? 26 : 34); i++) {
+    const r = rr(W * 0.07, W * 0.2);
+    const light = rand() > 0.42;
+    blob(rr(xs, W), rr(0, H), r, r * rr(0.6, 1.5),
+      light ? `rgba(255,240,220,${rr(0.035, 0.085).toFixed(3)})` : `rgba(92,72,64,${rr(0.03, 0.07).toFixed(3)})`, rr(0, 3.14));
+  }
+  // late-afternoon light pooling on the wall
+  ctx.globalCompositeOperation = 'screen';
+  blob(X(0.64), H * (vertical ? 0.27 : 0.28), Math.max(cw * 0.62, W * 0.3), H * 0.44, `rgba(255,214,174,${vertical ? 0.42 : 0.5})`);
+  blob(X(0.9), H * 0.58, cw * 0.34, H * 0.3, 'rgba(255,196,166,0.22)');
+  blob(X(0.2), H * 0.72, cw * 0.26, H * 0.25, 'rgba(255,208,174,0.16)');
+  ctx.globalCompositeOperation = 'source-over';
+  // sunlit opening
+  ctx.save();
+  ctx.translate(X(0.6), H * 0.26); ctx.rotate(vertical ? -0.62 : -0.46);
+  ctx.filter = `blur(${vertical ? 44 : 58}px)`;
+  ctx.fillStyle = 'rgba(255,236,204,0.34)';
+  ctx.beginPath(); ctx.ellipse(0, 0, cw * (vertical ? 0.34 : 0.23), H * (vertical ? 0.2 : 0.15), 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+
+  // ---------- canopy shadow composition ----------
+  ctx.save();
+  ctx.beginPath(); ctx.rect(xs, 0, cw, H); ctx.clip();
+
+  const softSpecs = vertical ? [
+    // p0, p1, p2, options, optional sharp twin
+    [[W + 70, H * 0.055], [W * 0.72, -H * 0.035], [X(0.26), H * 0.36], { width: 20, sprays: 9, leafLen: W * 0.135, sprayLen: H * 0.095 }, [[W + 50, H * 0.075], [W * 0.75, H * 0.0], [X(0.36), H * 0.31], { width: 9, sprays: 9, leafLen: W * 0.105, sprayLen: H * 0.075 }]],
+    [[W + 40, H * 0.2], [W * 1.02, H * 0.52], [X(0.74), H * 1.02], { width: 18, sprays: 9, leafLen: W * 0.14, sprayLen: H * 0.1 }, [[W + 24, H * 0.24], [W * 1.0, H * 0.54], [X(0.8), H * 0.93], { width: 9, sprays: 9, leafLen: W * 0.105, sprayLen: H * 0.078 }]],
+    [[xs - 40, H * 0.34], [X(0.16), H * 0.36], [X(0.36), H * 0.55], { width: 14, sprays: 6, leafLen: W * 0.13, sprayLen: H * 0.08 }, [[xs - 30, H * 0.37], [X(0.18), H * 0.4], [X(0.32), H * 0.53], { width: 8, sprays: 5, leafLen: W * 0.1, sprayLen: H * 0.07 }]],
+    [[xs - 50, H * 0.86], [X(0.16), H * 0.95], [X(0.42), H * 0.82], { width: 14, sprays: 5, leafLen: W * 0.125, sprayLen: H * 0.085 }, [[xs - 30, H * 0.89], [X(0.16), H * 0.94], [X(0.36), H * 0.85], { width: 8, sprays: 5, leafLen: W * 0.1, sprayLen: H * 0.07 }]],
+    [[W + 30, H * 0.72], [X(0.88), H * 0.8], [X(0.64), H * 0.98], { width: 14, sprays: 5, leafLen: W * 0.13, sprayLen: H * 0.085 }, null]
+  ] : [
+    [[W + 60, H * 0.075], [W * 0.79, -H * 0.11], [X(0.2), H * 0.22], { width: 22, sprays: 12, leafLen: W * 0.072, sprayLen: H * 0.2 }, [[W + 40, H * 0.085], [W * 0.8, -H * 0.02], [X(0.33), H * 0.21], { width: 9, sprays: 11, leafLen: W * 0.06, sprayLen: H * 0.17 }]],
+    [[X(0.05), H * 0.1], [X(0.18), H * 0.0], [X(0.4), H * 0.27], { width: 18, sprays: 8, leafLen: W * 0.07, sprayLen: H * 0.18 }, [[X(0.1), H * 0.12], [X(0.22), H * 0.05], [X(0.37), H * 0.24], { width: 8, sprays: 8, leafLen: W * 0.058, sprayLen: H * 0.16 }]],
+    [[W + 30, H * 0.16], [W * 1.0, H * 0.44], [X(0.72), H * 1.03], { width: 20, sprays: 11, leafLen: W * 0.075, sprayLen: H * 0.21 }, [[W + 20, H * 0.22], [W * 0.98, H * 0.48], [X(0.79), H * 0.93], { width: 9, sprays: 11, leafLen: W * 0.062, sprayLen: H * 0.17 }]],
+    [[xs - 50, H * 0.83], [X(0.16), H * 0.88], [X(0.44), H * 0.74], { width: 16, sprays: 6, leafLen: W * 0.07, sprayLen: H * 0.18 }, [[xs - 30, H * 0.86], [X(0.17), H * 0.89], [X(0.37), H * 0.78], { width: 8, sprays: 5, leafLen: W * 0.056, sprayLen: H * 0.15 }]],
+    [[W + 20, H * 0.78], [X(0.88), H * 0.84], [X(0.62), H * 1.05], { width: 16, sprays: 6, leafLen: W * 0.07, sprayLen: H * 0.18 }, null]
+  ];
+
+  const softShadow = [{ fill: 'rgba(92,66,62,ALPHA)', alpha: vertical ? 0.26 : 0.22, blur: vertical ? 34 : 34 }, { fill: 'rgba(76,56,54,ALPHA)', alpha: vertical ? 0.24 : 0.2, blur: vertical ? 30 : 30 }];
+  const sharpShadow = [{ fill: 'rgba(64,45,45,ALPHA)', alpha: vertical ? 0.32 : 0.28, blur: vertical ? 4.2 : 3.2 }, { fill: 'rgba(52,37,40,ALPHA)', alpha: vertical ? 0.26 : 0.24, blur: vertical ? 3.4 : 2.6 }];
+  drawCanopy(softSpecs, softShadow, sharpShadow, vertical ? 'rgba(62,44,44,0.1)' : 'rgba(62,44,44,0.09)', vertical ? 'rgba(48,32,36,0.2)' : 'rgba(46,31,35,0.18)');
+
+  // light spilling through gaps in the leaves
+  ctx.globalCompositeOperation = 'screen';
+  const gaps = vertical
+    ? [[0.32, 0.2, 0.36, 0.045, -0.5], [0.74, 0.33, 0.3, 0.06, -0.56], [0.46, 0.55, 0.3, 0.045, -0.48], [0.82, 0.64, 0.24, 0.05, -0.5], [0.56, 0.86, 0.32, 0.045, -0.62]]
+    : [[0.22, 0.17, 0.24, 0.045, -0.42], [0.6, 0.22, 0.22, 0.045, -0.38], [0.86, 0.4, 0.18, 0.05, -0.52], [0.44, 0.64, 0.22, 0.04, -0.46], [0.7, 0.82, 0.2, 0.045, -0.5]];
+  gaps.forEach(([fx, fy, fw, fh, rot], i) => {
+    ctx.save();
+    ctx.translate(X(fx), H * fy); ctx.rotate(rot);
+    ctx.filter = `blur(${vertical ? 28 : 38}px)`;
+    ctx.fillStyle = `rgba(255,230,196,${i % 2 ? 0.16 : 0.22})`;
+    ctx.beginPath(); ctx.ellipse(0, 0, cw * fw, H * fh, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+  ctx.restore();
+
+  // ================= LEFT WALL: oxblood-rose plaster =================
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, xs, H); ctx.clip();
+  ctx.fillStyle = lin(0, 0, xs * 0.75, H, [[0, '#bd5a5f'], [0.32, '#a44652'], [0.68, '#843340'], [1, '#602532']]);
+  ctx.fillRect(0, 0, xs, H);
+
+  // soft plaster variation
+  for (let i = 0; i < 20; i++) {
+    const r = rr(xs * 0.3, xs * 0.85);
+    blob(rr(0, xs), rr(0, H), r, r * rr(0.7, 1.6),
+      rand() > 0.5 ? `rgba(255,170,150,${rr(0.035, 0.07).toFixed(3)})` : `rgba(37,8,18,${rr(0.03, 0.065).toFixed(3)})`, rr(0, 3.14));
+  }
+
+  // warm sun wash from the upper-left
+  ctx.globalCompositeOperation = 'screen';
+  blob(xs * 0.15, H * 0.08, xs * 1.05, H * 0.3, 'rgba(255,164,142,0.3)');
+  blob(xs * 0.72, H * 0.46, xs * 0.65, H * 0.24, 'rgba(255,138,146,0.14)');
+  ctx.globalCompositeOperation = 'source-over';
+
+  // raking window-mullion shadows
+  ctx.save();
+  ctx.translate(xs * 0.5, H * 0.36); ctx.rotate(vertical ? -0.56 : -0.46);
+  const bands = [
+    [-H * 0.5, H * 0.26, 'rgba(33,8,18,0.25)', 26],
+    [-H * 0.18, H * 0.14, 'rgba(255,182,158,0.2)', 22],
+    [H * 0.03, H * 0.24, 'rgba(33,8,18,0.22)', 28],
+    [H * 0.32, H * 0.07, 'rgba(255,178,152,0.11)', 20],
+    [H * 0.47, H * 0.34, 'rgba(28,6,16,0.27)', 30]
+  ];
+  bands.forEach(([y, h, col, bl]) => {
+    ctx.filter = `blur(${bl}px)`; ctx.fillStyle = col;
+    ctx.fillRect(-xs * 1.6, y, xs * 3.2, h);
+  });
+  ctx.restore();
+
+  // shadows of the same canopy falling across the rose wall
+  const roseSoft = [{ fill: 'rgba(48,10,22,ALPHA)', alpha: vertical ? 0.15 : 0.15, blur: vertical ? 30 : 28 }];
+  const roseSharp = [{ fill: 'rgba(36,7,17,ALPHA)', alpha: vertical ? 0.14 : 0.13, blur: vertical ? 6 : 5 }];
+  const roseSpecs = vertical ? [
+    [[-40, H * 0.015], [xs * 0.7, -H * 0.03], [xs * 1.02, H * 0.2], { width: 18, sprays: 9, leafLen: W * 0.115, sprayLen: H * 0.07 }, [[xs * 0.1, H * 0.035], [xs * 0.7, H * 0.02], [xs * 1.0, H * 0.16], { width: 8, sprays: 6, leafLen: W * 0.085, sprayLen: H * 0.05 }]],
+    [[-40, H * 0.22], [xs * 0.36, H * 0.27], [xs * 0.94, H * 0.5], { width: 14, sprays: 6, leafLen: W * 0.105, sprayLen: H * 0.062 }, [[-20, H * 0.25], [xs * 0.38, H * 0.3], [xs * 0.86, H * 0.47], { width: 8, sprays: 4, leafLen: W * 0.08, sprayLen: H * 0.05 }]]
+  ] : [
+    [[-50, H * 0.03], [xs * 0.62, -H * 0.06], [xs * 1.02, H * 0.19], { width: 20, sprays: 9, leafLen: W * 0.068, sprayLen: H * 0.17 }, [[xs * 0.16, H * 0.07], [xs * 0.68, H * 0.01], [xs * 0.99, H * 0.17], { width: 8, sprays: 6, leafLen: W * 0.052, sprayLen: H * 0.13 }]],
+    [[-30, H * 0.22], [xs * 0.32, H * 0.25], [xs * 0.9, H * 0.5], { width: 16, sprays: 7, leafLen: W * 0.06, sprayLen: H * 0.16 }, [[-20, H * 0.26], [xs * 0.36, H * 0.3], [xs * 0.82, H * 0.48], { width: 8, sprays: 5, leafLen: W * 0.048, sprayLen: H * 0.12 }]]
+  ];
+  drawCanopy(roseSpecs, roseSoft, roseSharp, 'rgba(36,8,18,0.12)', 'rgba(30,6,15,0.16)');
+  ctx.restore();
+
+  // ================= EMERALD FLOOR (left) =================
+  const fx0 = 0, fy0 = floorY + (vertical ? 16 : 16);
+  const fx1 = xs * 0.5, fy1 = floorY - (vertical ? 8 : 12);
+  const fx2 = xs + 4, fy2 = floorY - (vertical ? 26 : 38);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-20, fy0);
+  ctx.quadraticCurveTo(fx1, fy1, fx2, fy2);
+  ctx.lineTo(xs + 20, H + 20); ctx.lineTo(-20, H + 20); ctx.closePath();
+  ctx.clip();
+  ctx.fillStyle = lin(0, floorY - 30, 0, H, [[0, '#237762'], [0.35, '#185e4f'], [0.75, '#0f483d'], [1, '#082f29']]);
+  ctx.fillRect(0, floorY - 60, xs + 20, H);
+  // warm bounce light from the rose wall
+  ctx.globalCompositeOperation = 'screen';
+  blob(xs * 0.16, floorY + 34, xs * 0.75, H * 0.075, 'rgba(255,150,140,0.22)');
+  blob(xs * 0.68, H * 0.91, xs * 0.5, H * 0.1, 'rgba(126,214,186,0.13)');
+  ctx.globalCompositeOperation = 'source-over';
+  // floor dapple
+  const floorLeaf = 'rgba(4,34,29,ALPHA)';
+  if (!vertical) {
+    spray(xs * 0.2, H * 0.91, 0.25, xs * 0.62, W * 0.07, 18, floorLeaf, 0.42, 0.35, 5);
+    spray(xs * 0.7, H * 0.9, 2.6, xs * 0.55, W * 0.06, 22, floorLeaf, 0.35, -0.3, 5);
+  } else {
+    spray(xs * 0.3, H * 0.875, 0.35, xs * 1.0, W * 0.13, 26, floorLeaf, 0.4, 0.3, 5);
+    spray(xs * 0.95, H * 0.855, 2.7, xs * 0.9, W * 0.12, 30, floorLeaf, 0.34, -0.3, 4);
+  }
+  blob(xs * 0.2, H * 1.01, xs * 0.95, H * 0.13, 'rgba(2,19,17,0.52)');
+  ctx.restore();
+
+  // soft seam of the floor edge
+  ctx.save();
+  ctx.filter = 'blur(8px)';
+  ctx.strokeStyle = 'rgba(9,42,35,0.5)'; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.moveTo(0, fy0); ctx.quadraticCurveTo(fx1, fy1, fx2, fy2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,176,156,0.16)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(0, fy0 - 6); ctx.quadraticCurveTo(fx1, fy1 - 6, fx2, fy2 - 6); ctx.stroke();
+  // skirting shadow at wall base
+  ctx.restore();
+
+  // ================= SEAM, TEXTURE, GRADE =================
+  ctx.save();
+  ctx.fillStyle = lin(xs - 18, 0, xs + 18, 0, [[0, 'rgba(20,8,12,0)'], [0.4, 'rgba(20,8,12,0.3)'], [0.5, 'rgba(14,6,10,0.66)'], [0.56, 'rgba(255,242,224,0.2)'], [1, 'rgba(255,242,224,0)']]);
+  ctx.fillRect(xs - 18, 0, 36, H);
+  ctx.restore();
+
+  // plaster grain tile
+  const tile = document.createElement('canvas'); tile.width = tile.height = 240;
+  const tc = tile.getContext('2d'); const id = tc.createImageData(240, 240);
+  for (let i = 0; i < id.data.length; i += 4) {
+    const v = 86 + rand() * 168;
+    id.data[i] = id.data[i + 1] = id.data[i + 2] = v;
+    id.data[i + 3] = rand() > 0.45 ? 32 : 16;
+  }
+  tc.putImageData(id, 0, 0);
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.55;
+  ctx.fillStyle = ctx.createPattern(tile, 'repeat'); ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // fine plaster streaks
+  ctx.save();
+  ctx.globalCompositeOperation = 'soft-light';
+  for (let i = 0; i < 90; i++) {
+    const x = rr(0, W), y = rr(0, H), len = rr(W * 0.03, W * 0.13);
+    ctx.strokeStyle = rand() > 0.5 ? `rgba(255,240,222,${rr(0.02, 0.045).toFixed(3)})` : `rgba(30,16,18,${rr(0.018, 0.045).toFixed(3)})`;
+    ctx.lineWidth = rr(0.8, 3); ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + len, y + rr(-len * 0.12, len * 0.12)); ctx.stroke();
+  }
+  ctx.restore();
+
+  // gentle dusk grade, heavier at the bottom
+  ctx.fillStyle = lin(0, 0, 0, H, [[0, 'rgba(40,16,24,0.04)'], [0.45, 'rgba(24,12,16,0.015)'], [0.8, 'rgba(16,8,12,0.12)'], [1, 'rgba(9,5,8,0.36)']]);
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = rad(W * 0.54, H * 0.44, Math.min(W, H) * 0.32, Math.max(W, H) * 0.8, [
+    [0, 'rgba(10,6,8,0)'], [0.62, 'rgba(10,6,8,0.06)'], [1, 'rgba(8,4,7,0.55)']
+  ]);
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(86,38,28,0.035)';
+  ctx.fillRect(0, 0, W, H);
+})();
+</script>
+</body>
+</html>

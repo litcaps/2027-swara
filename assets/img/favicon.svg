@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b85c64"/>
+      <stop offset="1" stop-color="#6f1f2f"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf1e3"/>
+      <stop offset="1" stop-color="#e3d0ba"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="url(#cream)"/>
+    <rect width="19" height="64" fill="url(#rose)"/>
+    <path d="M0 64h64v-8c-20-3-44-2-64 4z" fill="#1e6a56"/>
+    <g fill="#5c3a3a" opacity=".38">
+      <ellipse cx="45" cy="16" rx="9" ry="3.2" transform="rotate(-32 45 16)"/>
+      <ellipse cx="53" cy="25" rx="8" ry="2.8" transform="rotate(24 53 25)"/>
+      <ellipse cx="38" cy="28" rx="6" ry="2.2" transform="rotate(-58 38 28)"/>
+    </g>
+    <circle cx="53" cy="11" r="2.6" fill="#c8975a"/>
+  </g>
+  <rect x=".75" y=".75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#f0d9bd" stroke-opacity=".4" stroke-width="1.5"/>
+</svg>

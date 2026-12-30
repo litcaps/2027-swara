@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swara Fest 2027 Countdown · 31 January 2027, Samarinda</title>
+<meta name="description" content="Count down to Swara Fest 2027 on 31 January 2027, 00:00 WITA (UTC+8) in Samarinda. With Rona Merah Langit by Kunto Aji.">
+<meta name="theme-color" content="#3a111c">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+
+<link rel="canonical" href="https://2027-swaram.vercel.app/">
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://2027-swaram.vercel.app/">
+<meta property="og:title" content="Swara Fest 2027 Countdown · 31 January 2027, Samarinda">
+<meta property="og:description" content="Every ending is a new beginning. Count down to Swara Fest 2027, 31 January 2027, 00:00 WITA (UTC+8).">
+<meta property="og:image" content="https://2027-swaram.vercel.app/assets/img/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://2027-swaram.vercel.app/assets/img/og-cover.jpg">
+
+<link rel="preload" href="assets/fonts/bodoni-moda-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/bodoni-moda-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<style>html{background:#1a070d}</style>
+</head>
+<body>
+
+<!-- Shared atmosphere: rebuilt from the reference cover's background palette and motifs (no cover art, text, logo, or bench). -->
+<div class="stage" id="stage" aria-hidden="true">
+  <div class="scene">
+    <picture>
+      <source media="(max-aspect-ratio: 1/1)" srcset="assets/bg/scene-mobile.webp" type="image/webp">
+      <img class="scene-img" src="assets/bg/scene-desktop.webp" width="1920" height="1080" alt="" fetchpriority="high" decoding="async">
+    </picture>
+  </div>
+  <div class="atmosphere">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <div class="dust" id="dust"></div>
+  </div>
+  <span class="sunrise"></span>
+  <span class="grain"></span>
+</div>
+
+<canvas class="celebration" id="celebration" aria-hidden="true"></canvas>
+<p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
+
+<!-- Entry threshold -->
+<section class="intro" id="intro" aria-label="Swara Fest 2027">
+  <div class="intro-inner">
+    <p class="intro-kicker" id="introKicker">The countdown to Swara Fest<span class="intro-place"> · Samarinda, WITA</span></p>
+    <p class="intro-title" id="intro-title">
+      <span class="intro-line"><span>Swara Fest</span></span>
+      <span class="intro-line"><span><em>2027</em></span></span>
+    </p>
+    <p class="intro-lead">Every ending is a new beginning.</p>
+    <div class="intro-actions">
+      <button class="btn-primary" id="startBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 17.6V6.4l9.2-1.9v11.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="17.6" r="2.5" fill="currentColor"/><circle cx="16.2" cy="15.8" r="2.5" fill="currentColor"/></svg>
+        <span>Enter Swara Fest</span>
+      </button>
+    </div>
+    <p class="intro-note">Soundtrack · “Rona Merah Langit” by Kunto Aji</p>
+    <noscript>
+      <p class="intro-note">This countdown needs JavaScript. Swara Fest 2027 begins on 31 January 2027, 00:00 WITA (UTC+8).</p>
+    </noscript>
+  </div>
+  <p class="intro-aside" aria-hidden="true">31 · 01 · 2027 · Samarinda</p>
+</section>
+
+<main class="main" id="main" tabindex="-1" inert>
+  <p class="rail-note" aria-hidden="true"><span>31 · I · 2027</span><i></i><span>Samarinda · WITA</span></p>
+
+  <div class="content">
+    <div class="scene-copy">
+      <header class="masthead before">
+        <p class="kicker">31 January 2027 · Samarinda</p>
+        <h1 class="headline">
+          <span class="line"><span class="line-inner">SWARA FEST</span></span>
+          <span class="line"><span class="line-inner"><em>2027</em></span></span>
+        </h1>
+        <p class="tagline">Every ending is a new beginning.</p>
+      </header>
+
+      <div class="timepiece before" id="timepiece">
+        <div class="timepiece-head">
+          <span><span class="hide-sm">Counting down </span>to Swara Fest</span>
+          <span><span class="hide-sm">· </span>00:00 WITA<span class="hide-sm"> · UTC+8</span></span>
+        </div>
+        <section class="countdown" id="countdown" role="timer" aria-live="off" aria-label="Time remaining until Swara Fest 2027, 31 January 2027, 00:00 WITA">
+          <div class="unit" data-unit="days">
+            <div class="value" data-value aria-hidden="true"></div>
+            <div class="unit-label" aria-hidden="true">Days</div>
+          </div>
+          <div class="unit" data-unit="hours">
+            <div class="value" data-value aria-hidden="true"></div>
+            <div class="unit-label" aria-hidden="true">Hours</div>
+          </div>
+          <div class="unit" data-unit="minutes">
+            <div class="value" data-value aria-hidden="true"></div>
+            <div class="unit-label" aria-hidden="true">Minutes</div>
+          </div>
+          <div class="unit" data-unit="seconds">
+            <div class="value" data-value aria-hidden="true"></div>
+            <div class="unit-label" aria-hidden="true">Seconds</div>
+          </div>
+          <span class="sr-only" id="countdownSummary"></span>
+        </section>
+      </div>
+
+      <section class="zero" id="zero" hidden aria-labelledby="zero-title">
+        <p class="kicker" id="zeroKicker">31 January 2027 · 00:00 WITA</p>
+        <h2 class="zero-title" id="zero-title" tabindex="-1">
+          <span class="zero-line">SWARA</span>
+          <span class="zero-line">FEST</span>
+          <span class="zero-line"><em>2027!</em></span>
+        </h2>
+        <p class="zero-message">May this night bring new memories, new music, and endless happiness.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="audio-dock" id="audioDock" role="group" aria-label="Music controls">
+    <div class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="track-info">
+      <span class="track-title" id="trackTitle">Rona Merah Langit</span>
+      <span class="track-artist">Kunto Aji</span>
+    </div>
+    <button class="icon-btn" id="playToggle" type="button" aria-label="Play music">
+      <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.4v13.2L19 12z" fill="currentColor"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5.2h3.6v13.6H7zM13.4 5.2H17v13.6h-3.6z" fill="currentColor"/></svg>
+    </button>
+    <button class="icon-btn" id="muteToggle" type="button" aria-label="Mute music">
+      <svg class="ico-volume" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.4v5.2h3.6l4.8 4V5.4l-4.8 4H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.7 9.2a4 4 0 0 1 0 5.6M18.4 6.8a7.5 7.5 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <svg class="ico-muted" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.4v5.2h3.6l4.8 4V5.4l-4.8 4H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9.6l5 4.8M21 9.6l-5 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</main>
+
+<audio id="music" preload="metadata" loop playsinline>
+  <source src="assets/audio/rona-merah-langit.m4a" type="audio/mp4">
+</audio>
+
+<script src="app.js" defer></script>
+</body>
+</html>

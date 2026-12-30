@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OG cover template</title>
+<style>
+  @font-face { font-family: 'Bodoni Moda'; src: url('../assets/fonts/bodoni-moda-latin.woff2') format('woff2'); font-weight: 400 900; font-style: normal; }
+  @font-face { font-family: 'Bodoni Moda'; src: url('../assets/fonts/bodoni-moda-italic-latin.woff2') format('woff2'); font-weight: 400 900; font-style: italic; }
+  @font-face { font-family: 'Instrument Sans'; src: url('../assets/fonts/instrument-sans-latin.woff2') format('woff2'); font-weight: 400 700; font-style: normal; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body { position: relative; background: #2c0c15; color: #f7ead8; font-family: 'Instrument Sans', sans-serif; }
+  .bg { position: absolute; inset: -3%; background: #2c0c15 url('../assets/bg/scene-desktop.webp') center / cover no-repeat; filter: blur(2px) saturate(.94); }
+  .veil { position: absolute; inset: 0; background:
+      radial-gradient(52% 70% at 86% 22%, rgba(255, 190, 130, .22), rgba(255, 190, 130, 0) 70%),
+      linear-gradient(100deg, rgba(19, 6, 11, .96) 0%, rgba(30, 9, 16, .92) 44%, rgba(34, 11, 18, .6) 68%, rgba(22, 10, 14, .74) 100%); }
+  .inner { position: relative; height: 100%; padding: 64px 76px 60px; display: flex; flex-direction: column; justify-content: center; }
+  .kicker { font-weight: 600; font-size: 15px; letter-spacing: .28em; text-transform: uppercase; color: #eac9a5; margin: 0; }
+  h1 { font-family: 'Bodoni Moda', Georgia, serif; font-weight: 500; font-size: 112px; line-height: .94; letter-spacing: -.012em; margin: 22px 0 0; color: #f7ead8; }
+  h1 em { font-style: italic; font-weight: 500; color: #efc793; }
+  .lead { font-family: 'Bodoni Moda', Georgia, serif; font-style: italic; font-size: 31px; color: #edcfc0; margin: 26px 0 0; }
+  .meta { position: absolute; left: 78px; bottom: 46px; font-weight: 600; font-size: 13px; letter-spacing: .26em; text-transform: uppercase; color: rgba(234, 201, 165, .82); }
+  .meta span { color: rgba(247, 234, 216, .45); margin: 0 .7em; }
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="veil"></div>
+  <div class="inner">
+    <p class="kicker">31 January 2027 · Samarinda, WITA</p>
+    <h1>Swara Fest<br><em>2027</em></h1>
+    <p class="lead">Every ending is a new beginning.</p>
+  </div>
+  <p class="meta">Swara Fest 2027 Countdown<span>·</span>31 January 2027, 00:00 WITA</p>
+</body>
+</html>
